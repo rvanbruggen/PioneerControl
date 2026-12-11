@@ -4,8 +4,24 @@
     {
       "name": "app",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8090", "--directory", "/Users/rikvanbruggen/Documents/GitHub/PioneerControl"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8090",
+        "--directory",
+        "/Users/rikvanbruggen/Documents/GitHub/PioneerControl"
+      ],
       "port": 8090
+    },
+    {
+      "name": "proxy",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "proxy.py",
+        "192.168.68.60",
+        "8091"
+      ],
+      "port": 8091
     }
   ]
 }
