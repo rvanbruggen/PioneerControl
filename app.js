@@ -6,7 +6,7 @@
 (function () {
     'use strict';
 
-    const APP_VERSION = '0.12.0';
+    const APP_VERSION = '0.12.1';
     const DEFAULT_IP = '192.168.68.60';
     const DEFAULT_APP_NAME = 'Rix Pioneer Amp Control';
     const STATUS_POLL_INTERVAL = 2000; // ms
@@ -171,8 +171,12 @@
     // the request automatically inherits the page protocol (http: or https:).
     // This prevents mixed-content errors when the proxy is serving over HTTPS.
     // Direct amp connections always use plain http: — the amp only speaks HTTP.
+    // On an https: page a plain http: request is always blocked as mixed
+    // content, so there the only target that can work is the server that served
+    // the page (the nginx container proxies to the amp). This also covers an
+    // old amp IP still saved in localStorage from before the container was used.
     function ampUrl(path) {
-        if (ampIp === window.location.host) {
+        if (ampIp === window.location.host || window.location.protocol === 'https:') {
             return path;
         }
         return 'http://' + ampIp + path;

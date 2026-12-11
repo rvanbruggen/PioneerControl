@@ -2,7 +2,7 @@
 
 A web-based remote control for Pioneer network-connected amplifiers/receivers. Built as a replacement for the discontinued Pioneer Android app.
 
-**Current version: 0.12.0**
+**Current version: 0.12.1**
 
 ## Why this project?
 
@@ -273,6 +273,7 @@ PioneerControl/
 
 ## Version history
 
+- **0.12.1** — Fix: the app no longer stays disconnected when opened over HTTPS from the Docker container with an old amp IP still saved in the browser. On an https page, requests now always go through the server that served the page, since plain http requests to the amp are blocked as mixed content. Service worker cache bumped.
 - **0.12.0** — Finer volume sliders: 20 ticks instead of 10 over the same -80 to +12 dB range, so each tick is 4.6 dB instead of 9.2 dB. Tick labels on even levels with dots in between, centred exactly under the slider positions. Zone 2 / HD Zone slider targets now use the same dB mapping as the labels. Service worker cache bumped so installed apps pick up the new version (0.11.1 had not bumped it).
 - **0.11.1** — Fix Zone 2 / HD Zone volume slider snapping back to 0 without changing the volume. The amp sometimes reports volume `0` ("---") for a zone that is on and playing; the app now keeps showing the last real volume instead. If the volume is unknown when the slider is moved, the app nudges a few steps and finishes the move once the amp reports its real volume (previously it silently sent nothing). Volume steps are now sent one after another instead of firing 50 ms timers in parallel, so steps are no longer dropped.
 - **0.11.0** — Docker deployment and connection reliability. New nginx-based Docker setup (HTTPS with a persistent self-signed certificate, HTTP→HTTPS redirect, health check, host-mounted `sources.md`) replaces the NAS proxy. Connectivity fixes: requests now time out after 5 s instead of hanging when the proxy/amp is unreachable, polls no longer stack up, restarting polling can't leave an orphaned interval, the status dot only turns green for a valid status response, polling pauses while the page is hidden and restarts when it's visible again (phone wake), and the unload cleanup commands (`KOF`, `CLRLC`) are actually delivered.
