@@ -27,20 +27,39 @@
                 <input type="text" id="name-input" placeholder="e.g. Living Room Amp" autocomplete="off">
             </div>
 
-            <div class="settings-field">
-                <label for="ip-input">Amplifier IP address</label>
-                <input type="text" id="ip-input" placeholder="e.g. 192.168.68.60" autocomplete="off" inputmode="url">
-                <p class="hint">The IP address of the Pioneer amplifier on your local network.</p>
-            </div>
+            <p id="file-warning" class="notice hidden">
+                This page was opened as a file, so it cannot reach the amplifier.
+                Open it through the Docker container or <code>proxy.py</code>
+                instead (see <em>How the connection works</em> below).
+            </p>
 
             <div class="settings-field">
-                <label for="proxy-input">Proxy address <span class="label-optional">(optional)</span></label>
-                <input type="text" id="proxy-input" placeholder="e.g. localhost:8080" autocomplete="off" inputmode="url">
+                <label>Connection</label>
                 <p class="hint">
-                    If your browser blocks direct requests (CORS), run
-                    <code>python3 proxy.py &lt;amp-ip&gt;</code> and enter
-                    <code>localhost:8080</code> here. Leave empty to connect directly.
+                    This app talks to the amplifier through the server it was opened from:
+                    <strong id="server-address">&ndash;</strong>.
+                    <span id="server-ok-text">That server knows the amplifier's IP address, so there is nothing to
+                    set up on this device.</span>
                 </p>
+                <details class="input-config setup-help">
+                    <summary>How the connection works</summary>
+                    <div class="setup-help-body">
+                        <p><strong>Docker container</strong> (e.g. <code>https://&lt;docker-host&gt;:8443/</code>)</p>
+                        <ul>
+                            <li>The amplifier's IP is <code>AMP_IP</code> in <code>docker-compose.yml</code> on the Docker host.</li>
+                            <li>After changing it, run <code>docker compose up -d</code> in the project folder there.</li>
+                            <li><code>HOST_IP</code> and <code>HTTPS_PORT</code> in the same file set the address you open in the browser.</li>
+                        </ul>
+                        <p><strong>proxy.py</strong> (e.g. <code>http://&lt;computer&gt;:8080/</code>)</p>
+                        <ul>
+                            <li>The amplifier's IP is the first argument: <code>python3 proxy.py 192.168.68.60 8080 0.0.0.0</code>.</li>
+                            <li>Use <code>0.0.0.0</code> to let other devices on the network connect; leave it out for this computer only.</li>
+                        </ul>
+                        <p><strong>Default input sources</strong> for all users are listed in <code>sources.md</code> on the server. Edit it there and reload the page.</p>
+                        <p><strong>On this device</strong> you can only change the app name and which inputs are shown (below). These are saved in this browser only.</p>
+                        <p><strong>Tip:</strong> give the amplifier a fixed address (a DHCP reservation in your router) so its IP never changes.</p>
+                    </div>
+                </details>
             </div>
 
             <div class="settings-field">

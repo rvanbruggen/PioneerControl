@@ -6,8 +6,7 @@
 (function () {
     'use strict';
 
-    const APP_VERSION = '0.12.1';
-    const DEFAULT_IP = '192.168.68.60';
+    const APP_VERSION = '0.13.0';
     const DEFAULT_APP_NAME = 'Rix Pioneer Amp Control';
     const STATUS_POLL_INTERVAL = 2000; // ms
     const COMMAND_COOLDOWN = 150; // ms between rapid commands
@@ -17,15 +16,15 @@
     const VOL_MIN_DB = -80;
     const VOL_MAX_DB = 12;
 
-    // Strip any protocol prefix (http:// or https://) — we store only host:port.
-    function stripProtocol(addr) {
-        return addr.replace(/^https?:\/\//i, '');
-    }
-
-    let ampDirectIp = stripProtocol(localStorage.getItem('pioneer_amp_direct_ip') || localStorage.getItem('pioneer_amp_ip') || '');
-    let ampProxy    = stripProtocol(localStorage.getItem('pioneer_amp_proxy') || '');
-    // Effective request target: proxy if set, otherwise direct amp IP
-    let ampIp = ampProxy || ampDirectIp;
+    // The app always talks to the server it was loaded from (the Docker
+    // container or proxy.py), which forwards requests to the amplifier. The amp
+    // IP is configured on that server, not in the browser. Opened as a file://
+    // page there is no server, so the app cannot connect.
+    const servedByServer = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== '';
+    // Address settings from older versions are no longer used
+    ['pioneer_amp_direct_ip', 'pioneer_amp_ip', 'pioneer_amp_proxy'].forEach(function (k) {
+        localStorage.removeItem(k);
+    });
     let appName = localStorage.getItem('pioneer_app_name') || DEFAULT_APP_NAME;
     let statusTimer = null;
     let pollGeneration = 0;   // incremented by stopPolling() to cancel pending startPolling() chains
@@ -146,8 +145,8 @@
         appTitle: $('#app-title'),
         setupTitle: $('#setup-title'),
         nameInput: $('#name-input'),
-        ipInput: $('#ip-input'),
-        proxyInput: $('#proxy-input'),
+        fileWarning: $('#file-warning'),
+        serverAddress: $('#server-address'),
         ipSaveBtn: $('#ip-save-btn'),
         settingsBtn: $('#settings-btn'),
         connectionStatus: $('#connection-status'),
@@ -166,20 +165,10 @@
 
     // ----- Network layer -----
 
-    // Build a URL to the proxy/amp.  When ampIp matches the page's own origin
-    // (i.e. the page IS being served by the proxy) we use a relative path so
-    // the request automatically inherits the page protocol (http: or https:).
-    // This prevents mixed-content errors when the proxy is serving over HTTPS.
-    // Direct amp connections always use plain http: — the amp only speaks HTTP.
-    // On an https: page a plain http: request is always blocked as mixed
-    // content, so there the only target that can work is the server that served
-    // the page (the nginx container proxies to the amp). This also covers an
-    // old amp IP still saved in localStorage from before the container was used.
+    // Requests always go to the server that served the page (relative path),
+    // which inherits the page protocol and avoids mixed-content blocking.
     function ampUrl(path) {
-        if (ampIp === window.location.host || window.location.protocol === 'https:') {
-            return path;
-        }
-        return 'http://' + ampIp + path;
+        return path;
     }
 
     // fetch() with a timeout, resolving to the response body text.
@@ -381,9 +370,7 @@
         connected = state;
         els.connectionStatus.className = 'status-dot ' + (state ? 'connected' : 'disconnected');
         if (state) {
-            els.connectionStatus.title = ampProxy
-                ? 'Connected via proxy ' + ampProxy + ' → amp ' + ampDirectIp
-                : 'Connected directly to ' + ampDirectIp;
+            els.connectionStatus.title = 'Connected via ' + window.location.host;
         } else {
             els.connectionStatus.title = 'Disconnected';
         }
@@ -655,14 +642,7 @@
     }
 
     function connectToAmp() {
-        var ip = els.ipInput.value.trim();
-        if (!ip) return;
-
-        ampDirectIp = stripProtocol(ip);
-        ampProxy    = stripProtocol(els.proxyInput.value.trim());
-        ampIp       = ampProxy || ampDirectIp;
-        localStorage.setItem('pioneer_amp_direct_ip', ampDirectIp);
-        localStorage.setItem('pioneer_amp_proxy',     ampProxy);
+        if (!servedByServer) return; // file:// page: nothing to connect to
 
         var name = els.nameInput.value.trim();
         appName = name || DEFAULT_APP_NAME;
@@ -685,8 +665,10 @@
     function showSetup() {
         stopPolling();
         els.nameInput.value = appName;
-        els.ipInput.value = ampDirectIp || DEFAULT_IP;
-        els.proxyInput.value = ampProxy;
+        els.serverAddress.textContent = servedByServer ? window.location.host : 'none (opened as a file)';
+        els.fileWarning.classList.toggle('hidden', servedByServer);
+        $('#server-ok-text').classList.toggle('hidden', !servedByServer);
+        els.ipSaveBtn.disabled = !servedByServer;
         renderInputCheckboxes('main', 'main-input-checkboxes');
         renderInputCheckboxes('z2',   'z2-input-checkboxes');
         renderInputCheckboxes('hd',   'hd-input-checkboxes');
@@ -703,7 +685,7 @@
 
         // Setup screen
         els.ipSaveBtn.addEventListener('click', connectToAmp);
-        els.ipInput.addEventListener('keydown', function (e) {
+        els.nameInput.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') connectToAmp();
         });
         els.settingsBtn.addEventListener('click', showSetup);
@@ -792,22 +774,13 @@
         // Apply saved name
         applyName();
 
-        // Auto-connect when served via the proxy (HTTP or HTTPS, not file://).
-        // The page origin IS the proxy, so use window.location.host as the
-        // effective amp address — no setup needed for family members.
-        var servedViaProxy = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== '';
-        if (servedViaProxy && !ampDirectIp) {
-            ampDirectIp = window.location.host;
-            ampProxy    = '';
-            ampIp       = ampDirectIp;
-        }
-
-        if (ampDirectIp) {
+        // Auto-connect when served by the container or proxy.py — no setup
+        // needed for family members. As a file:// page, explain instead.
+        if (servedByServer) {
             els.setupOverlay.classList.add('hidden');
             els.app.classList.remove('hidden');
             startPolling();
         } else {
-            els.ipInput.value = DEFAULT_IP;
             showSetup();
         }
 

@@ -2,7 +2,7 @@
 
 A web-based remote control for Pioneer network-connected amplifiers/receivers. Built as a replacement for the discontinued Pioneer Android app.
 
-**Current version: 0.12.1**
+**Current version: 0.13.0**
 
 ## Why this project?
 
@@ -16,17 +16,18 @@ Pioneer's official Android app for controlling their network-connected amplifier
 - **Configurable input sources** — `sources.md` in the project sets the default inputs per zone for all users; individuals can still override via Settings
 - **Live status display** — real-time power state, volume level (in dB), active input, and listening mode
 - **Configurable app name** — rename the app to anything you like
+- **Zero setup per device** — the amplifier's IP is configured once on the server (Docker container or `proxy.py`); the settings screen explains where each setting lives
 - **CORS proxy** — `proxy.py` sidesteps browser CORS restrictions for local use
 - **Docker deployment** — nginx container serving the app over HTTPS and proxying to the amp
 - **Resilient connection** — request timeouts and automatic reconnect after the proxy restarts or the phone wakes up
 - **Responsive design** — optimized for phones, tablets, and desktops
 - **Dark theme** — easy on the eyes for home theater use
 - **Installable PWA** — install as a home-screen app on any phone or desktop via the browser's "Install app" / "Add to Home Screen" prompt; works offline once cached
-- **No build step** — vanilla HTML/CSS/JS, just open a URL
+- **No build step** — vanilla HTML/CSS/JS, served by the container or `proxy.py`
 
 ## How it works
 
-The app communicates directly with the Pioneer amplifier over your local network using the same HTTP protocol as the original built-in web interface:
+The app is always served by a small server on your local network (the Docker container or `proxy.py`), which forwards its requests to the Pioneer amplifier. The amplifier's IP address is configured on that server only: `AMP_IP` in `docker-compose.yml`, or the first argument to `proxy.py`. The browser never needs to know it. Requests use the same HTTP protocol as the original built-in web interface:
 
 - **Commands** are sent via `POST http://<amp-ip>/EventHandler.asp` with the body `WebToHostItem=<command>`
 - **Status** is polled via `GET http://<amp-ip>/StatusHandler.asp` which returns JSON with the full amplifier state
@@ -68,15 +69,7 @@ installation at all — just a URL.
 
 The app auto-connects when opened via HTTP — no settings screen needed.
 
-### Option 3: Open the HTML file directly
-
-1. Clone or download this repository
-2. Open `index.html` in your browser
-3. Enter your amplifier's IP address and click Connect
-
-**Note:** Some browsers block cross-origin HTTP requests from `file://` pages. If you see CORS errors in the browser console, use Option 2 instead.
-
-### Option 4: Run in Docker (recommended for a home server)
+### Option 3: Run in Docker (recommended for a home server)
 
 An nginx container serves the app over HTTPS and forwards `EventHandler.asp` /
 `StatusHandler.asp` to the amplifier — the same job `proxy.py` does, with the
@@ -133,8 +126,8 @@ docker compose down -v           # also delete the certificate, e.g. after chang
 
 ## Deploying updates to the NAS
 
-> If you have moved to Docker (Option 4), don't run `deploy.sh` any more — it
-> restarts `proxy.py` on the NAS. See Option 4 for updating the container.
+> If you have moved to Docker (Option 3), don't run `deploy.sh` any more — it
+> restarts `proxy.py` on the NAS. See Option 3 for updating the container.
 
 Once the NAS is set up, use the `deploy.sh` script to push updates without manual SSH steps:
 
@@ -273,6 +266,7 @@ PioneerControl/
 
 ## Version history
 
+- **0.13.0** — Removed the amplifier IP and proxy address fields from Settings. The app now always connects through the server it was loaded from (Docker container or `proxy.py`), which holds the amp IP; old saved addresses are cleared. Settings shows which server is used and has a "How the connection works" section explaining where to configure the amp IP (`docker-compose.yml` / `proxy.py` argument), default sources (`sources.md`) and what is stored per device. Opening `index.html` directly from disk is no longer supported; the app shows a message pointing to the container or `proxy.py` instead.
 - **0.12.1** — Fix: the app no longer stays disconnected when opened over HTTPS from the Docker container with an old amp IP still saved in the browser. On an https page, requests now always go through the server that served the page, since plain http requests to the amp are blocked as mixed content. Service worker cache bumped.
 - **0.12.0** — Finer volume sliders: 20 ticks instead of 10 over the same -80 to +12 dB range, so each tick is 4.6 dB instead of 9.2 dB. Tick labels on even levels with dots in between, centred exactly under the slider positions. Zone 2 / HD Zone slider targets now use the same dB mapping as the labels. Service worker cache bumped so installed apps pick up the new version (0.11.1 had not bumped it).
 - **0.11.1** — Fix Zone 2 / HD Zone volume slider snapping back to 0 without changing the volume. The amp sometimes reports volume `0` ("---") for a zone that is on and playing; the app now keeps showing the last real volume instead. If the volume is unknown when the slider is moved, the app nudges a few steps and finishes the move once the amp reports its real volume (previously it silently sent nothing). Volume steps are now sent one after another instead of firing 50 ms timers in parallel, so steps are no longer dropped.

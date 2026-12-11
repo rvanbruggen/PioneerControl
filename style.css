@@ -158,9 +158,59 @@ body {
     background: #d63851;
 }
 
+.btn:disabled,
+.btn:disabled:hover {
+    background: var(--border);
+    color: var(--text-dim);
+    cursor: not-allowed;
+    transform: none;
+}
+
 .btn-full {
     width: 100%;
     margin-top: 0.5rem;
+}
+
+.notice {
+    background: var(--bg-card-header);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin-bottom: 1.5rem;
+}
+
+.notice code,
+.setup-help-body code {
+    background: var(--bg-card-header);
+    padding: 0.1em 0.4em;
+    border-radius: 3px;
+    font-size: 0.85em;
+    word-break: break-word;
+}
+
+.setup-help-body {
+    padding: 0.25rem 0.75rem 0.75rem;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--text-dim);
+}
+
+.setup-help-body p {
+    margin-top: 0.6rem;
+}
+
+.setup-help-body strong {
+    color: var(--text);
+}
+
+.setup-help-body ul {
+    margin: 0.25rem 0 0 1.2rem;
+}
+
+.setup-help-body li {
+    margin-bottom: 0.2rem;
 }
 
 .label-optional {
